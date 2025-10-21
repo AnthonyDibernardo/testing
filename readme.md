@@ -1,9 +1,8 @@
 # \<Project Name\> Scrum Team
 ## Product Owner
-\<Team Member Name\>
+\<Sanchin\>
 ## Scrum Master
-\<Team Member Name\>
+\<Jay\>
 ## Developers
-- \<Team Member Name\>
-- \<Team Member Name\>
-- \<Team Member Name\>
+- \<Anthony\>
+- \<Rachel\>
