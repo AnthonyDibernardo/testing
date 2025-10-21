@@ -1,8 +1,8 @@
-# \<Project Name\> Scrum Team
+# Photo App Scrum Team
 ## Product Owner
-\<Sanchin\>
+Sanchin
 ## Scrum Master
-\<Jay\>
+Jay
 ## Developers
-- \<Anthony\>
-- \<Rachel\>
+- Anthony
+- Rachel
