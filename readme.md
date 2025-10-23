@@ -2,7 +2,7 @@
 ## Product Owner
 Sanchin
 ## Scrum Master
-Jay
+Rachel
 ## Developers
 - Anthony
-- Rachel
+- Jay
