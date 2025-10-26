@@ -1,7 +1,12 @@
 import React from 'react';
 import {
-  Typography
+  Typography,
+  Button,
+  Box,
+  Card,
+  CardContent
 } from '@mui/material';
+import { Link } from 'react-router-dom';
 import './userDetail.css';
 
 
@@ -14,17 +19,62 @@ class UserDetail extends React.Component {
   }
 
   render() {
-      const user= window.models.userModel(this.props.match.params.userId);
-    return (
-        <Typography variant="body1">
-            This UserID matches the user {user.first_name} {user.last_name}
-            <br></br>
-            Location: {user.location}
-            <br></br>
-            Description: {user.description}
-            <br></br>
-            Occupation: {user.occupation}
+    const userId = this.props.match.params.userId;
+    const user = window.models.userModel(userId);
+    
+    if (!user) {
+      return (
+        <Typography variant="h6" color="error">
+          User not found
         </Typography>
+      );
+    }
+    
+    return (
+      <Card>
+        <CardContent>
+          <Typography variant="h4" gutterBottom>
+            {user.first_name} {user.last_name}
+          </Typography>
+          
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              Location:
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              {user.location}
+            </Typography>
+          </Box>
+          
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              Occupation:
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              {user.occupation}
+            </Typography>
+          </Box>
+          
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              Description:
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              {user.description}
+            </Typography>
+          </Box>
+          
+          <Button 
+            component={Link}
+            to={`/photos/${userId}`}
+            variant="contained" 
+            color="primary"
+            size="large"
+          >
+            View {user.first_name}'s Photos
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 }
