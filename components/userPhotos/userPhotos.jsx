@@ -8,8 +8,7 @@ import {
   Box
 } from '@mui/material';
 import './userPhotos.css';
-
-
+const images = require.context('../../images', false, /\.(jpg)$/);
 /**
  * Define UserPhotos, a React componment of project #5
  */
