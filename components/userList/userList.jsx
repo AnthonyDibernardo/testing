@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Divider,
   List,
-  ListItem,
+  ListItemButton,
   ListItemText,
   Typography,
 }
@@ -19,7 +19,6 @@ class UserList extends React.Component {
 
   render() {
     const users = window.models.userListModel();
-    
     return (
       <div>
         <Typography variant="h6" style={{ marginBottom: 16 }}>
@@ -28,12 +27,12 @@ class UserList extends React.Component {
         <List component="nav">
           {users.map((user, index) => (
             <div key={user._id}>
-              <ListItem button>
+              <ListItemButton component="a" href={`photo-share.html#/users/${user._id}`}>
                 <ListItemText 
                   primary={`${user.first_name} ${user.last_name}`}
                   secondary={user.location}
                 />
-              </ListItem>
+              </ListItemButton>
               {index < users.length - 1 && <Divider />}
             </div>
           ))}
