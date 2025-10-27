@@ -1,4 +1,8 @@
 .topbar-appBar {
-  height: 60;
-  justify-content: 'center';
+  height: 60px;
+  justify-content: center;
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 1100;
 }

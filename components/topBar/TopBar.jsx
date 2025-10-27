@@ -1,11 +1,11 @@
 import React from 'react';
 import {
-  AppBar, Toolbar, Typography
+  AppBar, Toolbar, Typography, Grid
 } from '@mui/material';
 import './TopBar.css';
 
 /**
- * Define TopBar, a React componment of project #5
+ * Define TopBar, a React component of project #5
  */
 class TopBar extends React.Component {
   constructor(props) {
@@ -16,9 +16,18 @@ class TopBar extends React.Component {
     return (
       <AppBar className="topbar-appBar" position="absolute">
         <Toolbar>
-          <Typography variant="h5" color="inherit">
-              This is the TopBar component
-          </Typography>
+          <Grid container>
+            <Grid item xs={6}>
+              <Typography variant="h5" color="inherit">
+                Team 10
+              </Typography>
+            </Grid>
+            <Grid item xs={6} style={{ textAlign: 'right' }}>
+              <Typography variant="h5" color="inherit">
+                {this.props.title || 'Photo App'}
+              </Typography>
+            </Grid>
+          </Grid>
         </Toolbar>
       </AppBar>
     );

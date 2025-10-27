@@ -7,6 +7,7 @@ import {
   CardContent
 } from '@mui/material';
 import { Link } from 'react-router-dom';
+import TopBar from '../topBar/TopBar';
 import './userDetail.css';
 
 
@@ -24,13 +25,18 @@ class UserDetail extends React.Component {
     
     if (!user) {
       return (
-        <Typography variant="h6" color="error">
+      <div>
+          <TopBar title="User Not Found" />
+          <Typography variant="h6" color="error">
           User not found
-        </Typography>
+          </Typography>
+      </div>
       );
     }
     
     return (
+    <div>
+      <TopBar title={`Details of ${user.first_name} ${user.last_name}`} />
       <Card>
         <CardContent>
           <Typography variant="h4" gutterBottom>
@@ -71,10 +77,11 @@ class UserDetail extends React.Component {
             color="primary"
             size="large"
           >
-            View {user.first_name}'s Photos
+            View {user.first_name}&apos;s Photos
           </Button>
         </CardContent>
       </Card>
+    </div>
     );
   }
 }
