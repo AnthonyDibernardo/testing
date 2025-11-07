@@ -13,15 +13,31 @@
 
 var express = require('express');
 
+var mongoose = require('mongoose');
+var async = require('async');
+var User = require('./schema/user.js');
+var Photo = require('./schema/photo.js');
+var SchemaInfo = require('./schema/schemaInfo.js');
+
 var portno = 3000;   // Port number to use
 
 var app = express();
 
-var models = require('./modelData/photoApp.js').models;
+// var models = require('./modelData/photoApp.js').models;
 
 // We have the express static module (http://expressjs.com/en/starter/static-files.html) do all
 // the work for us.
 app.use(express.static(__dirname));
+
+mongoose.connect('mongodb://127.0.0.1/cs142project6', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+}); 
+
+mongoose.connection.on('error', console.error.bind(console, 'connection error:')); 
+mongoose.connection.once('open', function () {
+  console.log('Connected to MongoDB successfully'); 
+});
 
 app.get('/', function (request, response) {
   response.send('Simple web server of files from ' + __dirname);
@@ -37,7 +53,13 @@ app.get('/test/:p1', function (request, response) {
     return;
   }
   
-  var info = models.schemaInfo();
+  //var info = models.schemaInfo();
+
+  SchemaInfo.find({}, function (err, info) {
+    if (err) {
+      response.status(500).send(JSON.stringify(err));
+      return;
+    }
   
   // Query didn't return an error but didn't find the SchemaInfo object - This
   // is also an internal error return.
@@ -45,44 +67,54 @@ app.get('/test/:p1', function (request, response) {
     response.status(500).send('Missing SchemaInfo');
     return;
   }
-  response.status(200).send(info);
+  response.status(200).send(JSON.stringify(info[0]));
+  });
 });
 
 /*
  * URL /user/list - Return all the User object.
  */
 app.get('/user/list', function (request, response) {
-  response.status(200).send(models.userListModel());
-  return;
+  User.find({}, '_id first_name last_name', function (err, users) {
+    if (err) {
+      response.status(500).send(JSON.stringify(err));
+      return;
+    }
+    response.status(200).send(JSON.stringify(users));
+  });
 });
+
 
 /*
  * URL /user/:id - Return the information for User (id)
  */
 app.get('/user/:id', function (request, response) {
-  var id = request.params.id;
-  var user = models.userModel(id);
-  if (user === null) {
-    console.log('User with _id:' + id + ' not found.');
-    response.status(400).send('Not found');
-    return;
-  }
-  response.status(200).send(user);
-  return;
+  const id = request.params.id;
+
+  User.findOne({ _id: id }, function (err, user) {
+    if (err || !user) {
+      response.status(400).send(JSON.stringify(err || 'User not found'));
+      return;
+    }
+    response.status(200).send(JSON.stringify(user));
+  });
 });
 
 /*
  * URL /photosOfUser/:id - Return the Photos for User (id)
  */
 app.get('/photosOfUser/:id', function (request, response) {
-  var id = request.params.id;
-  var photos = models.photoOfUserModel(id);
-  if (photos.length === 0) {
-    console.log('Photos for user with _id:' + id + ' not found.');
-    response.status(400).send('Not found');
-    return;
-  }
-  response.status(200).send(photos);
+  const id = request.params.id;
+
+  Photo.find({ user_id: id })
+    .populate('comments.user_id', '_id first_name last_name')
+    .exec(function (err, photos) {
+      if (err) {
+        response.status(400).send(JSON.stringify(err));
+        return;
+      }
+      response.status(200).send(JSON.stringify(photos));
+    });
 });
 
 
