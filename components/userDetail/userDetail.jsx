@@ -4,11 +4,13 @@ import {
   Button,
   Box,
   Card,
-  CardContent
+  CardContent,
+  CircularProgress
 } from '@mui/material';
 import { Link } from 'react-router-dom';
 import TopBar from '../topBar/TopBar';
 import './userDetail.css';
+import fetchModel from '../../lib/fetchModelData';
 
 
 /**
@@ -17,18 +19,61 @@ import './userDetail.css';
 class UserDetail extends React.Component {
   constructor(props) {
     super(props);
+    this.state = {
+      user: null,
+      loading: true,
+      error: null
+    };
+  }
+
+  componentDidMount() {
+    this.fetchUserData();
+  }
+
+  componentDidUpdate(prevProps) {
+    // Reload data if userId changes
+    if (prevProps.match.params.userId !== this.props.match.params.userId) {
+      this.fetchUserData();
+    }
+  }
+
+  fetchUserData() {
+    const userId = this.props.match.params.userId;
+    this.setState({ loading: true, error: null });
+
+    fetchModel(`/user/${userId}`)
+      .then((response) => {
+        this.setState({
+          user: response.data,
+          loading: false
+        });
+      })
+      .catch((error) => {
+        this.setState({
+          error: error.statusText || 'Failed to load user',
+          loading: false
+        });
+      });
   }
 
   render() {
+    const { user, loading, error } = this.state;
     const userId = this.props.match.params.userId;
-    const user = window.models.userModel(userId);
-    
-    if (!user) {
+
+    if (loading) {
+      return (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+          <CircularProgress />
+        </Box>
+      );
+    }
+
+    if (error || !user) {
       return (
       <div>
           <TopBar title="User Not Found" />
           <Typography variant="h6" color="error">
-          User not found
+          {error || 'User not found'}
           </Typography>
       </div>
       );
