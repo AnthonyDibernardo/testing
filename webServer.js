@@ -33,7 +33,7 @@ app.get('/test/:p1', function (request, response) {
   console.log('/test called with param1 = ', param);
   if (param !== "info") {
     console.error("Nothing to be done for param: ", param);
-    response.status(400).send('Not found');
+    response.status(400).json({ error: 'Not found' });
     return;
   }
   
@@ -42,17 +42,17 @@ app.get('/test/:p1', function (request, response) {
   // Query didn't return an error but didn't find the SchemaInfo object - This
   // is also an internal error return.
   if (info.length === 0) {
-    response.status(500).send('Missing SchemaInfo');
+    response.status(500).json({ error: 'Missing SchemaInfo' });
     return;
   }
-  response.status(200).send(info);
+  response.status(200).json(info);
 });
 
 /*
  * URL /user/list - Return all the User object.
  */
 app.get('/user/list', function (request, response) {
-  response.status(200).send(models.userListModel());
+  response.status(200).json(models.userListModel());
   return;
 });
 
@@ -64,10 +64,10 @@ app.get('/user/:id', function (request, response) {
   var user = models.userModel(id);
   if (user === null) {
     console.log('User with _id:' + id + ' not found.');
-    response.status(400).send('Not found');
+    response.status(400).json({ error: 'Not found' });
     return;
   }
-  response.status(200).send(user);
+  response.status(200).json(user);
   return;
 });
 
@@ -79,10 +79,10 @@ app.get('/photosOfUser/:id', function (request, response) {
   var photos = models.photoOfUserModel(id);
   if (photos.length === 0) {
     console.log('Photos for user with _id:' + id + ' not found.');
-    response.status(400).send('Not found');
+    response.status(400).json({ error: 'Not found' });
     return;
   }
-  response.status(200).send(photos);
+  response.status(200).json(photos);
 });
 
 
