@@ -15,6 +15,8 @@ var express = require('express');
 
 var mongoose = require('mongoose');
 var async = require('async');
+var path = require('path');
+
 var User = require('./schema/user.js');
 var Photo = require('./schema/photo.js');
 var SchemaInfo = require('./schema/schemaInfo.js');
@@ -116,6 +118,15 @@ app.get('/photosOfUser/:id', function (request, response) {
       response.status(200).send(JSON.stringify(photos));
     });
 });
+
+/*
+ * Handles React Router deep links and refresh persistence
+ */
+app.get('*', (req, res) => {
+  console.log('Serving index.html for path:', req.url);
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 
 
 var server = app.listen(portno, function () {
