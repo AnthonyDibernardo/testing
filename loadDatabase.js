@@ -15,6 +15,7 @@
  */
 
 // We use the Mongoose to define the schema stored in MongoDB.
+console.log("This is a test");
 const mongoose = require("mongoose");
 mongoose.Promise = require("bluebird");
 mongoose.set("strictQuery", false);
