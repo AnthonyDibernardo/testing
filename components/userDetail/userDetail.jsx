@@ -78,7 +78,6 @@ class UserDetail extends React.Component {
       </div>
       );
     }
-    
     return (
     <div>
       <TopBar title={`Details of ${user.first_name} ${user.last_name}`} />
