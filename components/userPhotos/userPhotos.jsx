@@ -91,7 +91,7 @@ class UserPhotos extends React.Component {
     if (!photos || photos.length === 0) {
       return (
         <div>
-          <TopBar title={`Photos of ${user.first_name} ${user.last_name}`} />
+          <TopBar title={`Photos of ${user?.first_name} ${user?.last_name}`} />
           <Typography variant="body1">
             No photos found for this user.
           </Typography>
@@ -101,7 +101,7 @@ class UserPhotos extends React.Component {
 
     return (
       <div>
-        <TopBar title={`Photos of ${user.first_name} ${user.last_name}`} />
+        <TopBar title={`Photos of ${user?.first_name} ${user?.last_name}`} />
         <div className="photo-content">
           <Grid container spacing={3}>
           {photos.map((photo) => (
@@ -114,7 +114,7 @@ class UserPhotos extends React.Component {
                       component="img"
                       height="300"
                       image={`images/${photo.file_name}`}
-                      alt={`Photo by ${user.first_name} ${user.last_name}`}
+                      alt={`Photo by ${user?.first_name} ${user?.last_name}`}
                       sx={{ objectFit: 'cover', height: '100%' }}
                     />
                   </Grid>
@@ -164,11 +164,11 @@ class UserPhotos extends React.Component {
                                       fontSize: '0.875rem'
                                     }}
                                   >
-                                    {comment.user.first_name[0]}{comment.user.last_name[0]}
+                                    {comment.user?.first_name[0]}{comment.user?.last_name[0]}
                                   </Avatar>
                                   <Box sx={{ flexGrow: 1 }}>
                                     <Typography variant="subtitle2" fontWeight="bold">
-                                      {comment.user.first_name} {comment.user.last_name}
+                                      {comment.user?.first_name} {comment.user?.last_name}
                                     </Typography>
                                     <Typography variant="caption" color="text.secondary">
                                       {new Date(comment.date_time).toLocaleDateString('en-US', {
@@ -180,6 +180,7 @@ class UserPhotos extends React.Component {
                                       })}
                                     </Typography>
                                   </Box>
+                                {console.log(comment)}
                                 </Box>
                                 
                                 {/* Comment Text */}
