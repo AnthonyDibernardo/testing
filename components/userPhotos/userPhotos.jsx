@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { Link } from 'react-router-dom';
 import TopBar from '../topBar/TopBar';
+import fetchModel from '../../lib/fetchModelData';
 import './userPhotos.css';
 
 /**
@@ -20,29 +21,55 @@ class UserPhotos extends React.Component {
     this.state = {
       user: null,
       photos: [],
+      errorMsg: null
     };
   }
 
   componentDidMount() {
     const userId = this.props.match.params.userId;
-
-    // Load mock data first
-    const user = window.models.userModel(userId);
-    const photos = window.models.photoOfUserModel(userId);
-
-    this.setState({ user, photos });
+    
+    // Fetch user photos from API
+    fetchModel(`/photosOfUser/${userId}`)
+      .then((response) => {
+        this.setState({ photos: response.data });
+        // Also fetch user details
+        return fetchModel(`/user/${userId}`);
+      })
+      .then((response) => {
+        this.setState({ user: response.data });
+      })
+      .catch((error) => {
+        console.error('Failed to fetch photos:', error);
+        this.setState({ 
+          errorMsg: error.status === 400 ? 
+            'User not found' : 
+            'Error loading photos'
+        });
+      });
   }
 
   render() {
-    const { user, photos } = this.state;
+    const { user, photos, errorMsg } = this.state;
+
+    if (errorMsg) {
+      return (
+        <div>
+          <TopBar title="Error" />
+          <Typography 
+            variant="h6" 
+            color="error"
+            className="photo-error"
+          >
+            {errorMsg}
+          </Typography>
+        </div>
+      );
+    }
 
     if (!user) {
       return (
         <div>
-          <TopBar title="User Not Found" />
-          <Typography variant="h6" color="error">
-            User not found
-          </Typography>
+          <TopBar title="Loading..." />
         </div>
       );
     }
@@ -51,56 +78,39 @@ class UserPhotos extends React.Component {
       <div>
         <TopBar title={`Photos of ${user.first_name} ${user.last_name}`} />
         <div className="photo-content">
-          <Grid container spacing={2}>
-            {photos.length > 0 ? (
-              photos.map((photo) => (
-                <Grid item xs={12} sm={6} md={4} key={photo._id}>
-                  <Card>
-                    <CardMedia
-                      component="img"
-                      height="200"
-                      image={`images/${photo.file_name}`}
-                      alt={`Photo by ${user.first_name} ${user.last_name}`}
-                    />
-                    <CardContent>
-                      <Typography variant="body2" color="text.secondary">
-                        Uploaded: {new Date(photo.date_time).toLocaleString()}
-                      </Typography>
-
-                      <Divider sx={{ my: 1 }} />
-                      <Typography variant="h6">Comments</Typography>
-
-                      {photo.comments && photo.comments.length > 0 ? (
-                        photo.comments.map((comment, idx) => (
-                          <div key={idx} style={{ marginBottom: '10px' }}>
-                            <Typography variant="body2">
-                              <Link
-                                to={`/users/${comment.user._id}`}
-                                style={{ textDecoration: 'none', color: '#1976d2' }}
-                              >
-                                <strong>
-                                  {comment.user.first_name} {comment.user.last_name}
-                                </strong>
-                              </Link>
-                              : {comment.comment}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {new Date(comment.date_time).toLocaleString()}
-                            </Typography>
-                          </div>
-                        ))
-                      ) : (
-                        <Typography variant="body2" color="text.secondary">
-                          No comments yet.
+          <Grid container spacing={3} className="photo-grid">
+            {photos.map(photo => (
+              <Grid item xs={12} sm={6} md={4} key={photo._id}>
+                <Card className="photo-card">
+                  <CardMedia
+                    className="photo-media"
+                    image={`/images/${photo.file_name}`}
+                    title={`Photo by ${user.first_name}`}
+                  />
+                  <CardContent className="photo-comments">
+                    <Typography variant="caption" color="textSecondary">
+                      Posted: {new Date(photo.date_time).toLocaleString()}
+                    </Typography>
+                    <Divider style={{ margin: '8px 0' }} />
+                    {photo.comments.map(comment => (
+                      <div key={comment._id} className="comment-item">
+                        <Typography variant="body2">
+                          <Link to={`/users/${comment.user._id}`}>
+                            {`${comment.user.first_name} ${comment.user.last_name}`}
+                          </Link>
                         </Typography>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Grid>
-              ))
-            ) : (
-              <Typography>No photos found for this user.</Typography>
-            )}
+                        <Typography variant="body2" color="textSecondary">
+                          {comment.comment}
+                        </Typography>
+                        <Typography variant="caption" color="textSecondary">
+                          {new Date(comment.date_time).toLocaleString()}
+                        </Typography>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
           </Grid>
         </div>
       </div>

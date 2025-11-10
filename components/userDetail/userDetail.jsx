@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { Link } from 'react-router-dom';
 import TopBar from '../topBar/TopBar';
+import fetchModel from '../../lib/fetchModelData';
 import './userDetail.css';
 
 
@@ -17,68 +18,80 @@ import './userDetail.css';
 class UserDetail extends React.Component {
   constructor(props) {
     super(props);
+    this.state = {
+      user: null,
+      error: null
+    };
   }
 
-  render() {
+  componentDidMount() {
     const userId = this.props.match.params.userId;
-    const user = window.models.userModel(userId);
-    
-    if (!user) {
+    fetchModel(`/user/${userId}`)
+      .then(response => {
+        this.setState({ user: response.data });
+      })
+      .catch(error => {
+        console.error('Failed to fetch user:', error);
+        this.setState({ 
+          error: error.status === 400 ? 'User not found' : 'Error loading user'
+        });
+      });
+  }
+
+  
+  render() {
+    const { user, error } = this.state;
+
+    if (error) {
       return (
-      <div>
-          <TopBar title="User Not Found" />
+        <div>
+          <TopBar title="Error" />
           <Typography variant="h6" color="error">
-          User not found
+            {error}
           </Typography>
-      </div>
+        </div>
       );
     }
-    
+
+    if (!user) {
+      return (
+        <div>
+          <TopBar title="Loading..." />
+        </div>
+      );
+    }
+
     return (
     <div>
-      <TopBar title={`Details of ${user.first_name} ${user.last_name}`} />
-      <Card>
-        <CardContent>
-          <Typography variant="h4" gutterBottom>
-            {user.first_name} {user.last_name}
+      <TopBar title="User Detail" />
+      <Card className="userDetail-card">
+        <CardContent className="userDetail-content">
+          <Typography variant="h4" className="userDetail-heading">
+            {`${user.first_name} ${user.last_name}`}
           </Typography>
           
-          <Box sx={{ mb: 2 }}>
-            <Typography variant="h6" color="text.secondary" gutterBottom>
-              Location:
-            </Typography>
-            <Typography variant="body1" sx={{ mb: 2 }}>
-              {user.location}
-            </Typography>
-          </Box>
+          <Typography className="userDetail-field">
+            <strong>Location:</strong> {user.location}
+          </Typography>
           
-          <Box sx={{ mb: 2 }}>
-            <Typography variant="h6" color="text.secondary" gutterBottom>
-              Occupation:
-            </Typography>
-            <Typography variant="body1" sx={{ mb: 2 }}>
-              {user.occupation}
-            </Typography>
-          </Box>
+          <Typography className="userDetail-field">
+            <strong>Occupation:</strong> {user.occupation}
+          </Typography>
           
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="h6" color="text.secondary" gutterBottom>
-              Description:
-            </Typography>
-            <Typography variant="body1" sx={{ mb: 2 }}>
-              {user.description}
-            </Typography>
-          </Box>
-          
-          <Button 
-            component={Link}
-            to={`/photos/${userId}`}
-            variant="contained" 
-            color="primary"
-            size="large"
-          >
-            View {user.first_name}&apos;s Photos
-          </Button>
+          <Typography className="userDetail-field">
+            <strong>Description:</strong> {user.description}
+          </Typography>
+
+          <div className="userDetail-actions">
+            <Button 
+              component={Link} 
+              to={`/photos/${user._id}`}
+              variant="contained" 
+              color="primary"
+            >
+              View Photos
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

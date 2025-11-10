@@ -1,4 +1,27 @@
-.card {
+/* UserDetail Component Styles */
+
+.userDetail-card {
   margin-top: 70px;
   padding: 20px;
+}
+
+.userDetail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.userDetail-heading {
+  margin-bottom: 16px;
+}
+
+.userDetail-field {
+  margin: 8px 0;
+}
+
+.userDetail-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
