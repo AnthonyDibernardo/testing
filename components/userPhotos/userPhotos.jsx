@@ -180,7 +180,7 @@ class UserPhotos extends React.Component {
                                       })}
                                     </Typography>
                                   </Box>
-                                {console.log(comment)}
+                                {console.log(photo)}
                                 </Box>
                                 
                                 {/* Comment Text */}

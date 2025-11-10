@@ -118,7 +118,7 @@ app.get('/user/list', function (request, response) {
 app.get('/user/:id', function (request, response) {
   const id = request.params.id;
 
-  User.findOne({ _id: id }, "first_name last_name location description occupation")
+  User.findOne({ _id: mongoose.Types.ObjectId(id) }, "first_name last_name location description occupation")
         .exec(function (err, user) {
         if (err || !user) {
           response.status(400).send(JSON.stringify(err || 'User not found'));
@@ -133,14 +133,34 @@ app.get('/user/:id', function (request, response) {
 app.get('/photosOfUser/:id', function (request, response) {
     const id = request.params.id;
 
-    Photo.find({ user_id: id }, 'user_id file_name comments.comment comments.date_time comments._id date_time')
-        .populate('comments.user_id', 'comments.user')
+    Photo.find({ user_id: mongoose.Types.ObjectId(id) }, 'user_id file_name date_time comments')
+        .populate({
+            path: 'comments.user_id',            
+            model: 'User',                       
+            select: 'first_name last_name -_id' 
+         })
         .exec(function (err, photos) {
-            if (err) {
-                response.status(400).send(JSON.stringify(err));
-                return;
-            }
-            response.status(200).send(JSON.stringify(photos));
+            User.findOne({ _id: mongoose.Types.ObjectId(id) }, "first_name")
+                .exec(function (userErr, user) {
+                if (userErr || !user) {
+                    response.status(400).send(JSON.stringify(userErr || 'User not found'));
+                    return;
+                }
+                if (err) {
+                    response.status(400).send(JSON.stringify(err));
+                    return;
+                }
+                const updatedPhotos = photos.map(photo => {
+                const newPhoto = photo.toObject(); // convert to plain JS object
+                newPhoto.comments = newPhoto.comments.map(c => ({
+                    ...c,
+                    user: c.user_id,   // copy populated user data
+                    user_id: undefined // remove old reference
+                    }));
+                return newPhoto;
+                });
+                response.status(200).send(JSON.stringify(updatedPhotos));
+            });
         });
 });
 app.get("/", function (request, response) {
