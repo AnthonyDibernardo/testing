@@ -9,9 +9,9 @@ import {
   Box
 }
 from '@mui/material';
+import axios from 'axios';
 import TopBar from '../topBar/TopBar';
 import './userList.css';
-import fetchModel from '../../lib/fetchModelData';
 
 /**
  * Define UserList, a React component of project #5
@@ -27,7 +27,10 @@ class UserList extends React.Component {
   }
 
   componentDidMount() {
-    fetchModel('/user/list')
+    axios({
+        method: "get",
+        url: '/user/list'
+    })
       .then((response) => {
         this.setState({
           users: response.data,

@@ -3,7 +3,7 @@ import {
   AppBar, Toolbar, Typography, Grid
 } from '@mui/material';
 import './TopBar.css';
-import fetchModel from '../../lib/fetchModelData';
+import axios from 'axios';
 
 /**
  * Define TopBar, a React component of project #5
@@ -17,13 +17,16 @@ class TopBar extends React.Component {
   }
 
   componentDidMount() {
-    fetchModel('/test/info')
-    .then((response) => {
-      this.setState({ version: response.data.version });
-    })
-    .catch((error) => {
-      console.error('Failed to fetch version info:', error);
-    });
+        axios({
+            method: 'get',
+            url: '/test/info',
+        })
+        .then((response) => {
+            this.setState({ version: response.data.version });
+        })
+        .catch((error) => {
+            console.error('Failed to fetch version info:', error);
+        });
   }
   render() {
   let version;

@@ -12,9 +12,9 @@ import {
   CircularProgress
 } from '@mui/material';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 import TopBar from '../topBar/TopBar';
 import './userPhotos.css';
-import fetchModel from '../../lib/fetchModelData';
 
 
 /**
@@ -48,8 +48,14 @@ class UserPhotos extends React.Component {
 
     // Fetch both user info and photos
     Promise.all([
-      fetchModel(`/user/${userId}`),
-      fetchModel(`/photosOfUser/${userId}`)
+      axios({
+          method: 'get',
+          url: `/user/${userId}`
+      }),
+      axios({
+          method: 'get',
+          url: `/photosOfUser/${userId}`
+      })
     ])
       .then(([userResponse, photosResponse]) => {
         this.setState({
