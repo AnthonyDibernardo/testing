@@ -4,11 +4,12 @@ import {
   Button,
   Box,
   Card,
-  CardContent
+  CardContent,
+  CircularProgress
 } from '@mui/material';
+import axios from 'axios';
 import { Link } from 'react-router-dom';
 import TopBar from '../topBar/TopBar';
-import fetchModel from '../../lib/fetchModelData';
 import './userDetail.css';
 
 
@@ -20,78 +21,111 @@ class UserDetail extends React.Component {
     super(props);
     this.state = {
       user: null,
+      loading: true,
       error: null
     };
   }
 
   componentDidMount() {
+    this.fetchUserData();
+  }
+
+  componentDidUpdate(prevProps) {
+    // Reload data if userId changes
+    if (prevProps.match.params.userId !== this.props.match.params.userId) {
+      this.fetchUserData();
+    }
+  }
+
+  fetchUserData() {
     const userId = this.props.match.params.userId;
-    fetchModel(`/user/${userId}`)
-      .then(response => {
-        this.setState({ user: response.data });
+    this.setState({ loading: true, error: null });
+
+    axios({
+        method: 'get',
+        url: `/user/${userId}`
+    })
+      .then((response) => {
+        this.setState({
+          user: response.data,
+          loading: false
+        });
       })
-      .catch(error => {
-        console.error('Failed to fetch user:', error);
-        this.setState({ 
-          error: error.status === 400 ? 'User not found' : 'Error loading user'
+      .catch((error) => {
+        this.setState({
+          error: error.statusText || 'Failed to load user',
+          loading: false
         });
       });
   }
 
-  
   render() {
-    const { user, error } = this.state;
+    const { user, loading, error } = this.state;
+    const userId = this.props.match.params.userId;
 
-    if (error) {
+    if (loading) {
       return (
-        <div>
-          <TopBar title="Error" />
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+          <CircularProgress />
+        </Box>
+      );
+    }
+
+    if (error || !user) {
+      return (
+      <div>
+          <TopBar title="User Not Found" />
           <Typography variant="h6" color="error">
-            {error}
+          {error || 'User not found'}
           </Typography>
-        </div>
+      </div>
       );
     }
-
-    if (!user) {
-      return (
-        <div>
-          <TopBar title="Loading..." />
-        </div>
-      );
-    }
-
     return (
     <div>
-      <TopBar title="User Detail" />
-      <Card className="userDetail-card">
-        <CardContent className="userDetail-content">
-          <Typography variant="h4" className="userDetail-heading">
-            {`${user.first_name} ${user.last_name}`}
+      <TopBar title={`Details of ${user.first_name} ${user.last_name}`} />
+      <Card>
+        <CardContent>
+          <Typography variant="h4" gutterBottom>
+            {user.first_name} {user.last_name}
           </Typography>
           
-          <Typography className="userDetail-field">
-            <strong>Location:</strong> {user.location}
-          </Typography>
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              Location:
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              {user.location}
+            </Typography>
+          </Box>
           
-          <Typography className="userDetail-field">
-            <strong>Occupation:</strong> {user.occupation}
-          </Typography>
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              Occupation:
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              {user.occupation}
+            </Typography>
+          </Box>
           
-          <Typography className="userDetail-field">
-            <strong>Description:</strong> {user.description}
-          </Typography>
-
-          <div className="userDetail-actions">
-            <Button 
-              component={Link} 
-              to={`/photos/${user._id}`}
-              variant="contained" 
-              color="primary"
-            >
-              View Photos
-            </Button>
-          </div>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              Description:
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              {user.description}
+            </Typography>
+          </Box>
+          
+          <Button 
+            component={Link}
+            to={`/photos/${userId}`}
+            variant="contained" 
+            color="primary"
+            size="large"
+          >
+            View {user.first_name}&apos;s Photos
+          </Button>
         </CardContent>
       </Card>
     </div>

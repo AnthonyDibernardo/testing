@@ -2,7 +2,7 @@ import React from 'react';
 import {
   AppBar, Toolbar, Typography, Grid
 } from '@mui/material';
-import fetchModel from '../../lib/fetchModelData';
+import axios from 'axios';
 import './TopBar.css';
 
 /**
@@ -18,11 +18,11 @@ class TopBar extends React.Component {
   }
 
   componentDidMount() {
-    fetchModel("/test/info")
+    axios.get('/test/info')
       .then(response => {
         this.setState({
-          version: response.data.version,
-          schemaVersion: response.data.schemaVersion
+          version: response.data.__v,
+          schemaVersion: new Date(response.data.load_date_time).toLocaleString()
         });
       })
       .catch(error => {
