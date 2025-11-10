@@ -7,10 +7,10 @@ import {
   CardContent,
   CircularProgress
 } from '@mui/material';
+import axios from 'axios';
 import { Link } from 'react-router-dom';
 import TopBar from '../topBar/TopBar';
 import './userDetail.css';
-import fetchModel from '../../lib/fetchModelData';
 
 
 /**
@@ -41,7 +41,10 @@ class UserDetail extends React.Component {
     const userId = this.props.match.params.userId;
     this.setState({ loading: true, error: null });
 
-    fetchModel(`/user/${userId}`)
+    axios({
+        method: 'get',
+        url: `/user/${userId}`
+    })
       .then((response) => {
         this.setState({
           user: response.data,
