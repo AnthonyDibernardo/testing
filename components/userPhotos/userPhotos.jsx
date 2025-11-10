@@ -5,14 +5,20 @@ import {
   CardMedia,
   CardContent,
   Grid,
-  Divider
+  Box,
+  Divider,
+  Paper,
+  Avatar,
+  CircularProgress
 } from '@mui/material';
 import { Link } from 'react-router-dom';
 import TopBar from '../topBar/TopBar';
 import './userPhotos.css';
+import fetchModel from '../../lib/fetchModelData';
+
 
 /**
- * UserPhotos component — loads data from mock modelData first
+ * Define UserPhotos, a React componment of project #5
  */
 class UserPhotos extends React.Component {
   constructor(props) {
@@ -20,28 +26,74 @@ class UserPhotos extends React.Component {
     this.state = {
       user: null,
       photos: [],
+      loading: true,
+      error: null
     };
   }
 
   componentDidMount() {
+    this.fetchData();
+  }
+
+  componentDidUpdate(prevProps) {
+    // Reload data if userId changes
+    if (prevProps.match.params.userId !== this.props.match.params.userId) {
+      this.fetchData();
+    }
+  }
+
+  fetchData() {
     const userId = this.props.match.params.userId;
+    this.setState({ loading: true, error: null });
 
-    // Load mock data first
-    const user = window.models.userModel(userId);
-    const photos = window.models.photoOfUserModel(userId);
-
-    this.setState({ user, photos });
+    // Fetch both user info and photos
+    Promise.all([
+      fetchModel(`/user/${userId}`),
+      fetchModel(`/photosOfUser/${userId}`)
+    ])
+      .then(([userResponse, photosResponse]) => {
+        this.setState({
+          user: userResponse.data,
+          photos: photosResponse.data,
+          loading: false
+        });
+      })
+      .catch((error) => {
+        this.setState({
+          error: error.statusText || 'Failed to load data',
+          loading: false
+        });
+      });
   }
 
   render() {
-    const { user, photos } = this.state;
+    const { user, photos, loading, error } = this.state;
 
-    if (!user) {
+    if (loading) {
+      return (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+          <CircularProgress />
+        </Box>
+      );
+    }
+
+    if (error || !user) {
       return (
         <div>
           <TopBar title="User Not Found" />
           <Typography variant="h6" color="error">
-            User not found
+            {error || 'User not found'}
+          </Typography>
+        </div>
+      );
+    }
+    
+    if (!photos || photos.length === 0) {
+      return (
+        <div>
+          <TopBar title={`Photos of ${user?.first_name} ${user?.last_name}`} />
+          <Typography variant="body1">
+            No photos found for this user.
           </Typography>
         </div>
       );
@@ -49,59 +101,110 @@ class UserPhotos extends React.Component {
 
     return (
       <div>
-        <TopBar title={`Photos of ${user.first_name} ${user.last_name}`} />
+        <TopBar title={`Photos of ${user?.first_name} ${user?.last_name}`} />
         <div className="photo-content">
-          <Grid container spacing={2}>
-            {photos.length > 0 ? (
-              photos.map((photo) => (
-                <Grid item xs={12} sm={6} md={4} key={photo._id}>
-                  <Card>
+          <Grid container spacing={3}>
+          {photos.map((photo) => (
+            <Grid item xs={12} key={photo._id}>
+              <Card elevation={3}>
+                <Grid container>
+                  {/* Photo Section */}
+                  <Grid item xs={12} md={5}>
                     <CardMedia
                       component="img"
-                      height="200"
+                      height="300"
                       image={`images/${photo.file_name}`}
-                      alt={`Photo by ${user.first_name} ${user.last_name}`}
+                      alt={`Photo by ${user?.first_name} ${user?.last_name}`}
+                      sx={{ objectFit: 'cover', height: '100%' }}
                     />
+                  </Grid>
+                  
+                  {/* Photo Info and Comments Section */}
+                  <Grid item xs={12} md={7}>
                     <CardContent>
-                      <Typography variant="body2" color="text.secondary">
-                        Uploaded: {new Date(photo.date_time).toLocaleString()}
+                      {/* Photo Date/Time */}
+                      <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                        📅 {new Date(photo.date_time).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
                       </Typography>
-
-                      <Divider sx={{ my: 1 }} />
-                      <Typography variant="h6">Comments</Typography>
-
+                      
+                      <Divider sx={{ my: 2 }} />
+                      
+                      {/* Comments Section */}
                       {photo.comments && photo.comments.length > 0 ? (
-                        photo.comments.map((comment, idx) => (
-                          <div key={idx} style={{ marginBottom: '10px' }}>
-                            <Typography variant="body2">
-                              <Link
-                                to={`/users/${comment.user._id}`}
-                                style={{ textDecoration: 'none', color: '#1976d2' }}
+                        <Box>
+                          <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            💬 Comments ({photo.comments.length})
+                          </Typography>
+                          <Box sx={{ maxHeight: '250px', overflowY: 'auto', pr: 1 }}>
+                            {photo.comments.map((comment, index) => (
+                              <Paper 
+                                key={comment._id} 
+                                elevation={1} 
+                                sx={{ 
+                                  p: 2, 
+                                  mb: 2,
+                                  backgroundColor: '#f5f5f5',
+                                  borderLeft: '4px solid #1976d2'
+                                }}
                               >
-                                <strong>
-                                  {comment.user.first_name} {comment.user.last_name}
-                                </strong>
-                              </Link>
-                              : {comment.comment}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {new Date(comment.date_time).toLocaleString()}
-                            </Typography>
-                          </div>
-                        ))
+                                {/* Commenter Info */}
+                                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                  <Avatar 
+                                    sx={{ 
+                                      width: 32, 
+                                      height: 32, 
+                                      mr: 1.5,
+                                      bgcolor: '#1976d2',
+                                      fontSize: '0.875rem'
+                                    }}
+                                  >
+                                    {comment.user?.first_name[0]}{comment.user?.last_name[0]}
+                                  </Avatar>
+                                  <Box sx={{ flexGrow: 1 }}>
+                                    <Typography variant="subtitle2" fontWeight="bold">
+                                      {comment.user?.first_name} {comment.user?.last_name}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                      {new Date(comment.date_time).toLocaleDateString('en-US', {
+                                        month: 'short',
+                                        day: 'numeric',
+                                        year: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                      })}
+                                    </Typography>
+                                  </Box>
+                                {console.log(photo)}
+                                </Box>
+                                
+                                {/* Comment Text */}
+                                <Typography variant="body2" sx={{ pl: 5 }}>
+                                  {comment.comment}
+                                </Typography>
+                              </Paper>
+                            ))}
+                          </Box>
+                        </Box>
                       ) : (
-                        <Typography variant="body2" color="text.secondary">
-                          No comments yet.
-                        </Typography>
+                        <Box sx={{ textAlign: 'center', py: 3 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            No comments yet
+                          </Typography>
+                        </Box>
                       )}
                     </CardContent>
-                  </Card>
+                  </Grid>
                 </Grid>
-              ))
-            ) : (
-              <Typography>No photos found for this user.</Typography>
-            )}
-          </Grid>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
         </div>
       </div>
     );

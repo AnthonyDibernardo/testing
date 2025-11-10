@@ -5,10 +5,13 @@ import {
   ListItemButton,
   ListItemText,
   Typography,
+  CircularProgress,
+  Box
 }
 from '@mui/material';
 import TopBar from '../topBar/TopBar';
 import './userList.css';
+import fetchModel from '../../lib/fetchModelData';
 
 /**
  * Define UserList, a React component of project #5
@@ -16,10 +19,48 @@ import './userList.css';
 class UserList extends React.Component {
   constructor(props) {
     super(props);
+    this.state = {
+      users: [],
+      loading: true,
+      error: null
+    };
+  }
+
+  componentDidMount() {
+    fetchModel('/user/list')
+      .then((response) => {
+        this.setState({
+          users: response.data,
+          loading: false
+        });
+      })
+      .catch((error) => {
+        this.setState({
+          error: error.statusText || 'Failed to load users',
+          loading: false
+        });
+      });
   }
 
   render() {
-    const users = window.models.userListModel();
+    const { users, loading, error } = this.state;
+
+    if (loading) {
+      return (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+          <CircularProgress />
+        </Box>
+      );
+    }
+
+    if (error) {
+      return (
+        <Typography variant="body1" color="error" sx={{ p: 2 }}>
+          Error: {error}
+        </Typography>
+      );
+    }
+    
     return (
       <div>
         <TopBar title="User List" />
