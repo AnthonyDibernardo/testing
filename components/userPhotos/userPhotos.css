@@ -1,4 +1,39 @@
+/* UserPhotos Component Styles */
+
 .photo-content {
   margin-top: 70px;
   padding: 20px;
+}
+
+.photo-grid {
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.photo-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-media {
+  height: 200px;
+  background-size: cover;
+}
+
+.photo-comments {
+  padding: 16px;
+  flex-grow: 1;
+}
+
+.comment-item {
+  margin: 8px 0;
+  padding: 8px 0;
+}
+
+.photo-error {
+  padding: 20px;
+  color: #d32f2f;
+  text-align: center;
 }

@@ -2,8 +2,8 @@ import React from 'react';
 import {
   AppBar, Toolbar, Typography, Grid
 } from '@mui/material';
-import './TopBar.css';
 import axios from 'axios';
+import './TopBar.css';
 
 /**
  * Define TopBar, a React component of project #5
@@ -12,54 +12,53 @@ class TopBar extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      version: ''
+      version: undefined,
+      schemaVersion: undefined
     };
   }
 
   componentDidMount() {
-        axios({
-            method: 'get',
-            url: '/test/info',
-        })
-        .then((response) => {
-            this.setState({ version: response.data.version });
-        })
-        .catch((error) => {
-            console.error('Failed to fetch version info:', error);
+    axios.get('/test/info')
+      .then(response => {
+        this.setState({
+          version: response.data.__v,
+          schemaVersion: new Date(response.data.load_date_time).toLocaleString()
         });
+      })
+      .catch(error => {
+        console.error('Failed to fetch version info:', error);
+      });
   }
+
   render() {
-  let version;
-  function reqListener() {
-    console.log(this.responseText);
-    console.log(this.responseText);
-    version = new Date(this.responseText.load_date_time).toLocaleString();
-  }
-  const req = new XMLHttpRequest();
-  req.open("GET", "http://localhost:3000/test/info");
-  req.send();
-  req.addEventListener("load", reqListener);
-  return (
+    const { version, schemaVersion } = this.state;
+    
+    return (
       <AppBar className="topbar-appBar" position="absolute">
         <Toolbar>
-          <Grid container>
-            <Grid item xs={6}>
+          <Grid container className="topbar-grid">
+            <Grid item xs={4}>
               <Typography variant="h5" color="inherit">
                 Team 10
               </Typography>
-              <Typography variant="body2" color="inherit">
-                Version: {this.state.version || 'N/A'}
+            </Grid>
+            <Grid item xs={4}>
+              <Typography 
+                variant="h5" 
+                color="inherit" 
+                className="topbar-title"
+              >
+                {this.props.title || 'Photo App'}
               </Typography>
             </Grid>
-            <Grid>
-                <Typography variant="h5" color="inherit">
-                    {version}
-                    
-                </Typography>
-            </Grid>
-            <Grid item xs={6} style={{ textAlign: 'right' }}>
-              <Typography variant="h5" color="inherit">
-                {this.props.title || 'Photo App'}
+            <Grid item xs={4}>
+              <Typography 
+                variant="body2" 
+                color="inherit" 
+                className="topbar-version"
+              >
+                {version && `v${version}`}
+                {schemaVersion && ` (Schema v${schemaVersion})`}
               </Typography>
             </Grid>
           </Grid>
