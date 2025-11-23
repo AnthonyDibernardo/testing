@@ -30,7 +30,9 @@
  *                      Each photo should have all the Comments on the Photo
  *                      (JSON format).
  */
-
+const session = require("express-session");
+const bodyParser = require("body-parser");
+const multer = require("multer");
 const express = require("express");
 const mongoose = require("mongoose");
 mongoose.Promise = require("bluebird");
@@ -47,6 +49,8 @@ var SchemaInfo = require('./schema/schemaInfo.js');
 var portno = 3000;   // Port number to use
 const app = express();
 
+app.use(session({secret: "secretKey", resave: false, saveUninitialized: false}));
+app.use(bodyParser.json());
 
 // XXX - Your submission should work without this line. Comment out or delete
 // this line for tests and before submission!
