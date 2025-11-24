@@ -26,6 +26,7 @@ class UserPhotos extends React.Component {
     this.state = {
       user: null,
       photos: [],
+      newComments: {},
       loading: true,
       error: null
     };
@@ -69,6 +70,32 @@ class UserPhotos extends React.Component {
           error: error.statusText || 'Failed to load data',
           loading: false
         });
+      });
+  }
+
+  handleCommentChange(photoId, value) {
+    this.setState(prev => ({
+      newComments: {
+        ...prev.newComments,
+        [photoId]: value
+      }
+    }));
+  }
+
+  handleCommentSubmit(photoId) {
+    const text = (this.state.newComments && this.state.newComments[photoId]) || '';
+    if (!text || String(text).trim().length === 0) return;
+    axios.post(`/commentsOfPhoto/${photoId}`, { comment: text })
+      .then((res) => {
+        // res.data is the updated comments array
+        const updatedComments = res.data;
+        this.setState(prev => ({
+          photos: prev.photos.map(p => p._id === photoId ? { ...p, comments: updatedComments } : p),
+          newComments: { ...prev.newComments, [photoId]: '' }
+        }));
+      })
+      .catch(err => {
+        console.error('Failed to post comment', err);
       });
   }
 
@@ -204,6 +231,22 @@ class UserPhotos extends React.Component {
                           </Typography>
                         </Box>
                       )}
+                      {/* New comment input */}
+                      <Box sx={{ mt: 2, display: 'flex', gap: 1, alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          placeholder="Write a comment..."
+                          value={this.state.newComments && this.state.newComments[photo._id] ? this.state.newComments[photo._id] : ''}
+                          onChange={(e) => this.handleCommentChange(photo._id, e.target.value)}
+                          style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}
+                        />
+                        <button
+                          onClick={() => this.handleCommentSubmit(photo._id)}
+                          style={{ padding: '8px 12px', background: '#1976d2', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                        >
+                          Post
+                        </button>
+                      </Box>
                     </CardContent>
                   </Grid>
                 </Grid>

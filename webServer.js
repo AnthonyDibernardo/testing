@@ -52,6 +52,65 @@ const app = express();
 app.use(session({secret: "secretKey", resave: false, saveUninitialized: false}));
 app.use(bodyParser.json());
 
+// Simple middleware to require login via session
+function requireLogin(request, response, next) {
+  if (!request.session || !request.session.user_id) {
+    response.status(401).json({ error: 'Unauthorized: must be logged in' });
+    return;
+  }
+  next();
+}
+
+/**
+ * Admin login - expects { login_name, password }
+ * On success sets req.session.user_id and returns the user _id
+ */
+app.post('/admin/login', function (request, response) {
+  const login_name = request.body && request.body.login_name;
+  const password = request.body && request.body.password;
+  if (!login_name) {
+    response.status(400).json({ error: 'Missing login_name' });
+    return;
+  }
+  // Find user by login_name
+  User.findOne({ login_name: login_name }).exec(function (err, user) {
+    if (err) {
+      response.status(500).json({ error: err });
+      return;
+    }
+    if (!user) {
+      response.status(400).json({ error: 'User not found' });
+      return;
+    }
+    // If password isn't stored, reject for security
+    if (!user.password) {
+      response.status(400).json({ error: 'User has no password set' });
+      return;
+    }
+    if (user.password !== password) {
+      response.status(400).json({ error: 'Incorrect password' });
+      return;
+    }
+    // Authenticated
+    request.session.user_id = user._id;
+    response.status(200).send(JSON.stringify({ _id: user._id }));
+  });
+});
+
+app.post('/admin/logout', function (request, response) {
+  if (request.session) {
+    request.session.destroy(function (err) {
+      if (err) {
+        response.status(500).json({ error: err });
+        return;
+      }
+      response.status(200).json({ result: 'OK' });
+    });
+  } else {
+    response.status(200).json({ result: 'OK' });
+  }
+});
+
 // XXX - Your submission should work without this line. Comment out or delete
 // this line for tests and before submission!
 // const models = require("./modelData/photoApp.js").models;
@@ -103,9 +162,9 @@ app.get('/test/:p1', function (request, response) {
 });
 
 /*
- * URL /user/list - Return all the User object.
+ * URL /user/list - Return all the User object. Requires session login.
  */
-app.get('/user/list', function (request, response) {
+app.get('/user/list', requireLogin, function (request, response) {
   User.find({}, '_id first_name last_name', function (err, users) {
     if (err) {
       response.status(500).send(JSON.stringify(err));
@@ -119,7 +178,7 @@ app.get('/user/list', function (request, response) {
 /*
  * URL /user/:id - Return the information for User (id)
  */
-app.get('/user/:id', function (request, response) {
+app.get('/user/:id', requireLogin, function (request, response) {
   const id = request.params.id;
 
   User.findOne({ _id: mongoose.Types.ObjectId(id) }, "first_name last_name location description occupation")
@@ -134,7 +193,7 @@ app.get('/user/:id', function (request, response) {
     /*
     * URL /photosOfUser/:id - Return the Photos for User (id)
     */
-app.get('/photosOfUser/:id', function (request, response) {
+app.get('/photosOfUser/:id', requireLogin, function (request, response) {
     const id = request.params.id;
 
     Photo.find({ user_id: mongoose.Types.ObjectId(id) }, 'user_id file_name date_time comments')
@@ -167,8 +226,66 @@ app.get('/photosOfUser/:id', function (request, response) {
             });
         });
 });
-app.get("/", function (request, response) {
-  response.send("Simple web server of files from " + __dirname);
+
+/* POST /commentsOfPhoto/:photo_id - add a comment to a photo (session required)
+ * body: { comment: 'text' }
+ */
+app.post('/commentsOfPhoto/:photo_id', requireLogin, function (request, response) {
+  const photoId = request.params.photo_id;
+  const commentText = request.body && request.body.comment;
+  if (!commentText || String(commentText).trim().length === 0) {
+    response.status(400).json({ error: 'Comment must not be empty' });
+    return;
+  }
+
+  const userId = request.session.user_id;
+  let userObjectId;
+  try {
+    userObjectId = mongoose.Types.ObjectId(userId);
+  } catch (e) {
+    response.status(400).json({ error: 'Invalid user id' });
+    return;
+  }
+
+  User.findOne({ _id: userObjectId }, '_id first_name last_name', function (userErr, user) {
+    if (userErr || !user) {
+      response.status(400).json({ error: userErr || 'User not found' });
+      return;
+    }
+
+    const newComment = {
+      comment: String(commentText),
+      date_time: new Date(),
+      user_id: user._id
+    };
+
+    let photoObjectId;
+    try {
+      photoObjectId = mongoose.Types.ObjectId(photoId);
+    } catch (e) {
+      response.status(400).json({ error: 'Invalid photo id' });
+      return;
+    }
+
+    Photo.findOneAndUpdate({ _id: photoObjectId }, { $push: { comments: newComment } }, { new: true })
+      .populate({ path: 'comments.user_id', model: 'User', select: 'first_name last_name _id' })
+      .exec(function (err, updatedPhoto) {
+        if (err || !updatedPhoto) {
+          response.status(400).json({ error: err || 'Photo not found' });
+          return;
+        }
+
+        const photoObj = updatedPhoto.toObject();
+        photoObj.comments = photoObj.comments.map((c) => ({
+          _id: c._id,
+          comment: c.comment,
+          date_time: c.date_time,
+          user: c.user_id ? { _id: c.user_id._id, first_name: c.user_id.first_name, last_name: c.user_id.last_name } : undefined
+        }));
+
+        response.status(200).json(photoObj.comments);
+      });
+  });
 });
 
 /*
