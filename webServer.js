@@ -54,7 +54,7 @@ app.use(bodyParser.json());
 
 // Simple middleware to require login via session
 function requireLogin(request, response, next) {
-  if (!request.session || !request.session.user_id) {
+  if (!request.session || !(request.session.user_id || request.session.user)) {
     response.status(401).json({ error: 'Unauthorized: must be logged in' });
     return;
   }
@@ -66,12 +66,13 @@ function requireLogin(request, response, next) {
  * On success sets req.session.user_id and returns the user _id
  */
 app.post('/admin/login', function (request, response) {
+  // Accept only { login_name } in the body per spec
   const login_name = request.body && request.body.login_name;
-  const password = request.body && request.body.password;
   if (!login_name) {
     response.status(400).json({ error: 'Missing login_name' });
     return;
   }
+
   // Find user by login_name
   User.findOne({ login_name: login_name }).exec(function (err, user) {
     if (err) {
@@ -79,36 +80,39 @@ app.post('/admin/login', function (request, response) {
       return;
     }
     if (!user) {
+      // Per acceptance criteria, invalid login_name -> HTTP 400
       response.status(400).json({ error: 'User not found' });
       return;
     }
-    // If password isn't stored, reject for security
-    if (!user.password) {
-      response.status(400).json({ error: 'User has no password set' });
-      return;
-    }
-    if (user.password !== password) {
-      response.status(400).json({ error: 'Incorrect password' });
-      return;
-    }
-    // Authenticated
+
+    // Store authenticated user's info in the session (but avoid storing password)
     request.session.user_id = user._id;
-    response.status(200).send(JSON.stringify({ _id: user._id }));
+    request.session.user = {
+      _id: user._id,
+      login_name: user.login_name,
+      first_name: user.first_name,
+      last_name: user.last_name
+    };
+
+    response.status(200).json({ _id: user._id });
   });
 });
 
 app.post('/admin/logout', function (request, response) {
-  if (request.session) {
-    request.session.destroy(function (err) {
-      if (err) {
-        response.status(500).json({ error: err });
-        return;
-      }
-      response.status(200).json({ result: 'OK' });
-    });
-  } else {
-    response.status(200).json({ result: 'OK' });
+  // If no user currently logged in, return 400 per acceptance
+  if (!request.session || !(request.session.user_id || request.session.user)) {
+    response.status(400).json({ error: 'No user is currently logged in' });
+    return;
   }
+
+  // Destroy the session to clear authenticated state
+  request.session.destroy(function (err) {
+    if (err) {
+      response.status(500).json({ error: err });
+      return;
+    }
+    response.status(200).json({ result: 'OK' });
+  });
 });
 
 // XXX - Your submission should work without this line. Comment out or delete
@@ -133,7 +137,7 @@ app.get('/', function (request, response) {
   response.send('Simple web server of files from ' + __dirname);
 });
 
-app.get('/test/:p1', function (request, response) {
+app.get('/test/:p1', requireLogin, function (request, response) {
   // Express parses the ":p1" from the URL and returns it in the request.params objects.
   var param = request.params.p1;
   console.log('/test called with param1 = ', param);
